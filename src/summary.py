@@ -1,11 +1,10 @@
-"""Turn the scored run sheet into the numbers you are allowed to quote.
+"""Turn a hand-scored run sheet into the numbers you are allowed to quote.
 
     python3 src/summary.py
 
-Reads cases/run_sheet.csv (scores already entered; produced from the private
-scoring workbook), and writes data/summary.txt: pass counts overall and by
-class, the delta, the cases that moved, and one sentence per artifact that can
-be published as-is.
+Reads cases/run_sheet.csv (the reviewer's scores, entered by hand), and writes
+data/summary.txt: pass counts overall and by class, the delta, the cases that
+moved, and one sentence per artifact that can be published as-is.
 
 If the sheet is empty or absent it prints what is missing instead of inventing a
 number.

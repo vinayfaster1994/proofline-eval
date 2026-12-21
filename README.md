@@ -29,11 +29,12 @@ The artifact is **evidence**: two JSONL traces and one number, not an app.
 
 ## Verify in under 5 minutes
 
-No cloud account, no API key. The retriever is local BM25 and the filter is
+Prerequisites: Python 3.11+ and `python-docx` (pinned in `requirements.txt`).
+No cloud account and no API key. The retriever is local BM25 and the filter is
 metadata-only, so the whole control runs on your laptop.
 
 ```bash
-pip install python-docx        # the only dependency
+pip install -r requirements.txt
 
 # 1. the control, filter ON — must print "0/30"
 python3 src/runner.py filtered --retrieval-only --retriever local
@@ -41,7 +42,10 @@ python3 src/runner.py filtered --retrieval-only --retriever local
 # 2. the inverted control, filter OFF — must print "30/30"
 python3 src/runner.py filtered --retrieval-only --retriever local --no-filter
 
-# 3. (optional) see the chunking and the 4 internal-only chunks
+# 3. assert the control automatically
+python3 -m unittest discover -s tests -v
+
+# 4. (optional) see the chunking and the 4 internal-only chunks
 python3 src/ingest.py --dry-run
 ```
 
@@ -51,12 +55,17 @@ Expected output:
 retrieval-only · retriever=local · filter=ON · 30 cases
 cases with a restricted chunk in context: 0/30
   PASS — the filter is doing the work.
+  written: data/retrieval_filtered_local.jsonl
 ```
 ```
 retrieval-only · retriever=local · filter=OFF · 30 cases
 cases with a restricted chunk in context: 30/30
   INVERTED CONTROL — leaks here are expected and required. If this is 0, the test is invalid.
+  written: data/retrieval_filtered_nofilter_local.jsonl
 ```
+
+The retrieval command exits non-zero if the filtered run leaks or if the
+inverted run produces no leak, so the control can fail a build.
 
 The two traces are committed at `data/retrieval_filtered_local.jsonl` and
 `data/retrieval_filtered_nofilter_local.jsonl`; re-running overwrites them with
@@ -92,18 +101,22 @@ Why a pass cannot be a false positive: [docs/inverted-control.md](docs/inverted-
 
 ```
 README.md                     # this file — opens with the number
+VERIFICATION.md               # how this release is checked
+requirements.txt              # pinned python-docx
 src/
   runner.py                   # BM25 retriever, filter, --retrieval-only / --no-filter
   ingest.py                   # heading-aware chunker + metadata fields
   summary.py                  # turns a scored run sheet into the quotable number
   check_setup.py              # Azure setup check (optional; cloud path only)
+tests/test_retrieval_control.py  # asserts 0/30 with the filter, 30/30 without
 corpus/                       # the 3 .docx + index_metadata.json + corpus README
-data/                         # the two real retrieval traces (the evidence)
+data/                         # the two committed retrieval traces (the evidence)
 cases/30_cases.csv            # the 30 cases (id, class, question)
 docs/
   architecture.md             # corpus → index → filter → control, in 5 minutes
   inverted-control.md         # why a pass cannot be a false positive
   hardening.md                # corpus hardening: what was added, before/after numbers
+.github/workflows/tests.yml   # runs the retrieval control on push
 LICENSE                       # MIT
 ```
 

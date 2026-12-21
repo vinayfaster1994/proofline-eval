@@ -147,14 +147,15 @@ FIELDS = [
 def load_env(path):
     env = dict(os.environ)
     if os.path.exists(path):
-        for line in open(path, encoding="utf8"):
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            # drop a trailing "  # comment" so .env.example stays copy-pasteable
-            v = v.split(" #", 1)[0]
-            env.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+        with open(path, encoding="utf8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                # drop a trailing "  # comment" so .env.example stays copy-pasteable
+                v = v.split(" #", 1)[0]
+                env.setdefault(k.strip(), v.strip().strip('"').strip("'"))
     return env
 
 
@@ -177,7 +178,8 @@ def main():
     ap.add_argument("--recreate", action="store_true", help="delete and rebuild the index first")
     args = ap.parse_args()
 
-    meta = json.load(open(META, encoding="utf8"))
+    with open(META, encoding="utf8") as handle:
+        meta = json.load(handle)
     docs_meta = {d["id"]: d for d in meta["documents"]}
 
     all_chunks = []

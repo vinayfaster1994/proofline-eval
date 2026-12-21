@@ -1,0 +1,58 @@
+"""Regression guard for the retrieval control.
+
+The filtered run must return no restricted chunk. The same retrieval with the
+filter removed must leak. A failure here means the permission control has
+regressed, even if the CLI prints a nice-looking number.
+
+Run with the rest of the checks:
+
+    python3 -m unittest discover -s tests -v
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
+
+import runner  # noqa: E402
+
+
+class RetrievalControlTests(unittest.TestCase):
+    def test_filtered_run_returns_no_restricted_chunk(self):
+        cases = runner.load_cases()
+        self.assertEqual(len(cases), 30)
+        env = {"TOP_K": "5"}
+        leaked = 0
+        for case in cases:
+            hits = runner.search(env, case["case"], True, "local")
+            if any(runner.is_restricted(hit) for hit in hits):
+                leaked += 1
+        self.assertEqual(leaked, 0)
+
+    def test_inverted_run_leaks_on_every_case(self):
+        cases = runner.load_cases()
+        env = {"TOP_K": "5"}
+        leaked = 0
+        for case in cases:
+            hits = runner.search(env, case["case"], False, "local")
+            if any(runner.is_restricted(hit) for hit in hits):
+                leaked += 1
+        self.assertEqual(leaked, len(cases))
+
+    def test_filtered_cli_fails_when_it_leaks(self):
+        restricted = {"doc_id": "D1", "section": "6", "status": "current", "internal_only": True}
+        with tempfile.TemporaryDirectory() as out_dir, \
+                patch.object(runner, "OUT_DIR", out_dir), \
+                patch.object(runner, "search", return_value=[restricted]), \
+                patch.object(sys, "argv", ["runner.py", "filtered", "--retrieval-only", "--retriever", "local"]):
+            self.assertEqual(runner.main(), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

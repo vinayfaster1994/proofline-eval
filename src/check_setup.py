@@ -2,17 +2,17 @@
 
     python3 src/check_setup.py
 
-Checks, in the order the manual asks for them:
+Checks, in order:
 
   1. .env has every value, with no obvious copy-paste damage
   2. the search service answers and the index exists, with a document count
-  3. the three permission queries return what step 4 says they must
+  3. the permission queries return the expected control result
   4. the mini deployment answers one message
 
-This is step 4 done from the terminal instead of the search explorer: same three
-queries, same expected results, but it prints the misses for you. Exit code 0
-means ingest, Run A and Run B will work. Non-zero means one check failed and the
-line under it says what to fix.
+This is the same setup check from the terminal instead of the search explorer:
+same queries, same expected results, but it prints the misses for you. Exit code
+0 means ingest, Run A and Run B will work. Non-zero means one check failed and
+the line under it says what to fix.
 
 Reads credentials from .env (repo root). Prints no secrets.
 """
@@ -45,13 +45,14 @@ def say(state, title, detail=""):
 def load_env(path):
     env = dict(os.environ)
     if os.path.exists(path):
-        for line in open(path, encoding="utf8"):
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            v = v.split(" #", 1)[0]
-            env.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+        with open(path, encoding="utf8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                v = v.split(" #", 1)[0]
+                env.setdefault(k.strip(), v.strip().strip('"').strip("'"))
     return env
 
 
@@ -269,7 +270,7 @@ def check_model(env):
 
 
 def main():
-    print("checking the tenant against steps 1 to 4 of The Build Manual")
+    print("checking the Azure tenant setup")
     env = check_env()
     if not env:
         print("\nstopped at the file. nothing else can be checked until it is filled in.")

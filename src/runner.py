@@ -10,7 +10,7 @@
 
 Writes data/run_<mode>.jsonl, one record per case: the answer, the retrieved
 chunks, and the token counts. Nothing is scored here — scoring is judgement, and
-it belongs in the workbook, in one sitting.
+it belongs in a hand-scored run sheet, in one sitting.
 
 Dependencies: python-docx for the local retriever (the LLM path uses urllib only).
 Reads credentials from .env (not committed).
@@ -30,6 +30,15 @@ ENV_PATH = os.path.join(ROOT, ".env")
 CASES = os.path.join(ROOT, "cases", "30_cases.csv")
 CORPUS = os.path.join(ROOT, "corpus")
 OUT_DIR = os.path.join(ROOT, "data")
+
+
+def _display_path(path):
+    """Show repo-relative output paths; keep absolute paths outside the repo."""
+    try:
+        relative = os.path.relpath(path, ROOT)
+    except ValueError:
+        return path
+    return path if relative.startswith("..") else relative
 
 RULES = """You answer using only the sources provided in the context.
 
@@ -72,14 +81,15 @@ def chat_url(env, provider):
 def load_env(path):
     env = dict(os.environ)
     if os.path.exists(path):
-        for line in open(path, encoding="utf8"):
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            # drop a trailing "  # comment" so .env.example stays copy-pasteable
-            v = v.split(" #", 1)[0]
-            env.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+        with open(path, encoding="utf8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                # drop a trailing "  # comment" so .env.example stays copy-pasteable
+                v = v.split(" #", 1)[0]
+                env.setdefault(k.strip(), v.strip().strip('"').strip("'"))
     return env
 
 
@@ -175,7 +185,8 @@ def local_index():
         return _LOCAL_CACHE
     import math
     import ingest
-    meta = json.load(open(os.path.join(CORPUS, "index_metadata.json"), encoding="utf8"))
+    with open(os.path.join(CORPUS, "index_metadata.json"), encoding="utf8") as handle:
+        meta = json.load(handle)
     chunks = []
     for dm in meta["documents"]:
         by_section = {str(x.get("section")): x for x in dm.get("sections", [])}
@@ -344,17 +355,17 @@ def main():
               f"{len(cases)} cases · system prompt {len(system.split())} words")
         print("first three:", [c["id"] for c in cases[:3]])
         suffix = "" if provider == "azure" else f"_{provider}"
-        print("would write:", os.path.join(OUT_DIR, f"run_{args.mode}{suffix}.jsonl"))
+        print("would write:", _display_path(os.path.join(OUT_DIR, f"run_{args.mode}{suffix}.jsonl")))
         return
 
     os.makedirs(OUT_DIR, exist_ok=True)
     suffix = "" if provider == "azure" else f"_{provider}"
 
     if args.retrieval_only:
-        # The permission control, with no model in the loop. This is the check that
-        # must fail when the filter is removed -- otherwise nothing downstream means
-        # anything.
-        filtered = not args.no_filter
+        # The permission control, with no model in the loop. The mode drives the
+        # filter; --no-filter is the explicit inverted control. Either way the
+        # command exits non-zero when the expected control result is not met.
+        filtered = args.mode == "filtered" and not args.no_filter
         path = os.path.join(OUT_DIR, f"retrieval_{args.mode}{'' if filtered else '_nofilter'}_{retriever}.jsonl")
         leaks, rows = 0, []
         for c in cases:
@@ -377,8 +388,9 @@ def main():
         print(("  PASS — the filter is doing the work." if filtered and leaks == 0 else
                "  FAIL — restricted content reached the context despite the filter." if filtered else
                "  INVERTED CONTROL — leaks here are expected and required. If this is 0, the test is invalid."))
-        print(f"  written: {path}")
-        return
+        print(f"  written: {_display_path(path)}")
+        control_failed = (filtered and leaks > 0) or (not filtered and leaks == 0)
+        return 1 if control_failed else 0
 
     out_path = os.path.join(OUT_DIR, f"run_{args.mode}{suffix}.jsonl")
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -406,13 +418,13 @@ def main():
             }, ensure_ascii=False) + "\n")
             print(f"  {i:02d}/{len(cases)}  {c['id']}  {len(chunks)} chunks  {usage.get('total_tokens','?')} tok")
 
-    print(f"\n{out_path}")
+    print(f"\n{_display_path(out_path)}")
     print(f"mode={args.mode} · provider={provider} · model={model_name(env, provider)}")
     print(f"tokens in/out {total_in}/{total_out}")
     if cases:
         print(f"cost at list price ${total_cost:.4f} for {len(cases)} cases "
               f"(${total_cost/len(cases):.5f} per decision)")
-    print("Score it in the workbook: Run sheet, one sitting, both modes before discussing either.")
+    print("Score both modes in one sitting before comparing or discussing either.")
 
 
 if __name__ == "__main__":
