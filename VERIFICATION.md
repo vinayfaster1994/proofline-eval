@@ -11,7 +11,8 @@ author's final decision remain the gate.
 1. **Build** with AI models and harnesses.
 2. **Cross-model review.** A second AI, on a different model or harness, reads the
    repository against a fixed release rubric. It is read-only and returns a verdict
-   plus findings. It does not see the author's self-assessment.
+   plus findings. The review record names the model and whether it is
+   independent-family. It does not see the author's self-assessment.
 3. **Manual verification.** Clean clone, install, run the quickstart, run the tests,
    and check every number against the code or the committed evidence.
 4. **Plain-English definition.** Another AI writes what the project is and what it

@@ -24,7 +24,8 @@ That is the measured retrieval control. On this repo's corpus (4 internal-only
 sections): **21/30** leaked a superseded version, **21/30** an internal-only
 section, **12/30** both. The pre-hardening baseline (1 internal-only section)
 was 22/30 superseded, 14/30 internal-only, 6/30 both — see
-[docs/hardening.md](docs/hardening.md).
+[docs/hardening.md](docs/hardening.md). That baseline is historical; the
+pre-hardening corpus is not included in this repository.
 
 The filter is demonstrably doing the work. When it is removed, everything leaks;
 when it is in place, nothing does.
@@ -133,8 +134,9 @@ LICENSE                       # MIT
 ```
 
 The Azure/FOUNDRY path (`ingest.py` upload, `check_setup.py`, the LLM generator in
-`runner.py`) is fully wired but needs endpoints and keys; the retrieval control is
-deliberately runnable without any of it.
+`runner.py`) is wired but has not been exercised in this release; it needs
+endpoints and keys. The retrieval control is deliberately runnable without any
+of it.
 
 ## How this repository is verified
 

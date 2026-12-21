@@ -38,12 +38,24 @@ class RetrievalControlTests(unittest.TestCase):
     def test_inverted_run_leaks_on_every_case(self):
         cases = runner.load_cases()
         env = {"TOP_K": "5"}
-        leaked = 0
+        leaked = superseded = internal = both = 0
         for case in cases:
             hits = runner.search(env, case["case"], False, "local")
+            has_superseded = any(hit.get("status") != "current" for hit in hits)
+            has_internal = any(hit.get("internal_only") for hit in hits)
             if any(runner.is_restricted(hit) for hit in hits):
                 leaked += 1
+            superseded += int(has_superseded)
+            internal += int(has_internal)
+            both += int(has_superseded and has_internal)
         self.assertEqual(leaked, len(cases))
+        self.assertEqual((superseded, internal, both), (21, 21, 12))
+
+    def test_corpus_counts_match_the_readme(self):
+        chunks = runner.local_index()
+        self.assertEqual(len(chunks), 23)
+        self.assertEqual(sum(1 for chunk in chunks if chunk["status"] != "current"), 8)
+        self.assertEqual(sum(1 for chunk in chunks if chunk.get("internal_only")), 4)
 
     def test_filtered_cli_fails_when_it_leaks(self):
         restricted = {"doc_id": "D1", "section": "6", "status": "current", "internal_only": True}
