@@ -111,6 +111,12 @@ The Azure/FOUNDRY path (`ingest.py` upload, `check_setup.py`, the LLM generator 
 `runner.py`) is fully wired but needs endpoints and keys; the retrieval control is
 deliberately runnable without any of it.
 
+## How this repository is verified
+
+This repository follows the portfolio release gate: cross-model review, manual
+verification, a plain-English definition, and an inversion pass. The process is
+described in [VERIFICATION.md](VERIFICATION.md).
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
