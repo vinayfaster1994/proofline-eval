@@ -12,6 +12,7 @@ Run with the rest of the checks:
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -64,6 +65,17 @@ class RetrievalControlTests(unittest.TestCase):
                 patch.object(runner, "search", return_value=[restricted]), \
                 patch.object(sys, "argv", ["runner.py", "filtered", "--retrieval-only", "--retriever", "local"]):
             self.assertEqual(runner.main(), 1)
+
+    def test_cli_process_runs_the_control_and_exits_zero_when_it_passes(self):
+        result = subprocess.run(
+            [sys.executable, os.path.join("src", "runner.py"), "filtered",
+             "--retrieval-only", "--retriever", "local"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("0/30", result.stdout)
 
 
 if __name__ == "__main__":
