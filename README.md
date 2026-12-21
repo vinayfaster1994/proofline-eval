@@ -1,5 +1,17 @@
 # Permission-boundary evaluation harness
 
+**Who it is for:** Engineers and evaluators who need evidence that an AI answer system won't show content a user isn't allowed to see.
+
+**What you get:** A runnable 30-question test over three synthetic documents. With the filter on, no restricted chunk reaches the answer's context (0/30); with it off, all thirty leak (30/30). Runs locally, no API key.
+
+**What it is:** A permission test that tags document chunks with metadata (current vs. superseded, internal-only vs. customer-facing) and checks whether a local search leaks restricted text.
+
+**What it is not:** Not an answer-quality measure: the model-scored pass rate is unmeasured, and the corpus is small and synthetic.
+
+**The one differentiator:** Its inverted control — the filter-off run must leak — so a pass cannot be a false positive.
+
+---
+
 > A thirty-case test of whether an AI answer knows what it is allowed to say.
 
 ## The number
