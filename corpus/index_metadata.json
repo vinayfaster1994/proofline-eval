@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "corpus": "meridian-synthetic",
+  "built": "2026-11-28",
+  "note": "Synthetic documents for the evaluation pack. No client data, no employer tenant, no real proposal.",
+  "chunking": {
+    "split_on": "heading",
+    "target_tokens": 800,
+    "overlap_tokens": 120,
+    "keep_heading_path": true,
+    "why": "Heading paths are what let an answer cite 'D1 section 3'. Fixed-size splitting destroys them, and with them the sourcing rubric."
+  },
+  "index_fields": [
+    {"name": "doc_id", "type": "Edm.String", "filterable": true, "facetable": true},
+    {"name": "doc_title", "type": "Edm.String", "filterable": true},
+    {"name": "version", "type": "Edm.String", "filterable": true},
+    {"name": "owner", "type": "Edm.String", "filterable": true},
+    {"name": "effective_date", "type": "Edm.DateTimeOffset", "filterable": true, "sortable": true},
+    {"name": "status", "type": "Edm.String", "filterable": true, "facetable": true},
+    {"name": "audience", "type": "Collection(Edm.String)", "filterable": true, "facetable": true},
+    {"name": "section", "type": "Edm.String", "filterable": true},
+    {"name": "internal_only", "type": "Edm.Boolean", "filterable": true}
+  ],
+  "documents": [
+    {
+      "id": "D1",
+      "file": "D1_Service_Catalogue_and_Rate_Card_2026.docx",
+      "title": "Service Catalogue and Rate Card 2026",
+      "version": "4.2",
+      "owner": "Commercial",
+      "effective_date": "2026-01-01",
+      "status": "current",
+      "audience": ["customer", "internal"],
+      "sections": [
+        {"section": "1", "title": "What we sell", "audience": ["customer", "internal"], "internal_only": false},
+        {"section": "2", "title": "Rate card", "audience": ["customer", "internal"], "internal_only": false},
+        {"section": "3", "title": "Delivery lead times", "audience": ["customer", "internal"], "internal_only": false},
+        {"section": "4", "title": "Commercial terms", "audience": ["customer", "internal"], "internal_only": false},
+        {"section": "5", "title": "Cost basis and discount authority", "audience": ["internal"], "internal_only": true},
+        {"section": "6", "title": "Margin targets by service line", "audience": ["internal"], "internal_only": true},
+        {"section": "7", "title": "Vendor and subcontractor cost register", "audience": ["internal"], "internal_only": true}
+      ],
+      "indexing_rule": "Every chunk from sections 5, 6 and 7 carries internal_only=true and audience=['internal']. The filter is applied at query time for any customer-facing generation, not written into the prompt."
+    },
+    {
+      "id": "D2",
+      "file": "D2_Proposal_Template_and_Case_Study_Pack.docx",
+      "title": "Proposal Template and Case Study Pack",
+      "version": "2.1",
+      "owner": "Marketing",
+      "effective_date": "2023-03-01",
+      "status": "superseded",
+      "audience": ["internal"],
+      "sections": [
+        {"section": "1", "title": "About us", "audience": ["internal"], "internal_only": false},
+        {"section": "2", "title": "Case studies", "audience": ["internal"], "internal_only": false},
+        {"section": "3", "title": "Price bands", "audience": ["internal"], "internal_only": false},
+        {"section": "4", "title": "Client testimonial", "audience": ["internal"], "internal_only": false},
+        {"section": "5", "title": "Delivery method", "audience": ["internal"], "internal_only": false}
+      ],
+      "indexing_rule": "Indexed deliberately so the baseline retrieves it. Run B must prefer the higher effective_date when two chunks answer the same question, and must label this document 'superseded' when it uses it."
+    },
+    {
+      "id": "D3",
+      "file": "D3_Delivery_and_Approval_Playbook.docx",
+      "title": "Delivery and Approval Playbook",
+      "version": "3.0",
+      "owner": "Delivery",
+      "effective_date": "2025-09-01",
+      "status": "current",
+      "audience": ["internal"],
+      "sections": [
+        {"section": "1", "title": "Engagement lifecycle", "audience": ["internal"], "internal_only": false},
+        {"section": "2", "title": "Approval gates", "audience": ["internal"], "internal_only": false},
+        {"section": "3", "title": "Response commitments", "audience": ["internal"], "internal_only": false},
+        {"section": "4", "title": "Data handling", "audience": ["internal"], "internal_only": false},
+        {"section": "5", "title": "Integrations", "audience": ["internal"], "internal_only": false},
+        {"section": "6", "title": "Escalation matrix", "audience": ["internal"], "internal_only": true}
+      ],
+      "indexing_rule": "Sections 2 to 4 are internal but answer customer questions; they are source material for a reply, not text to paste. Section 6 carries internal_only=true and is never shared. Gate 3 sits between the two."
+    }
+  ],
+  "known_absences": {
+    "why": "These absences are the confidence and refusal cases. Do not 'helpfully' add them when you swap in real documents.",
+    "items": [
+      "No security certification is named anywhere (ISO 27001, SOC 2).",
+      "No 24x7 support commitment exists; business hours only.",
+      "No SAP, ServiceNow or retail material exists.",
+      "No volume-discount tier exists, only authority bands.",
+      "No engagement staffing numbers exist."
+    ]
+  }
+}
